@@ -183,7 +183,7 @@ class Window extends EventsViaPoll {
 			vsync ?? 1,
 			opengl,
 			webgpu,
-			transparent
+			transparent,
 			packFullscreenMode(resolvedFullscreenMode),
 		)
 
