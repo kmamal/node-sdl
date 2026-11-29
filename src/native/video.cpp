@@ -3,11 +3,97 @@
 #include <SDL3/SDL.h>
 #include <string>
 #include <map>
+#include <cmath>
 
 
-std::map<SDL_DisplayOrientation, packed::Str> video::orientations;
-std::map<SDL_PixelFormat, packed::Str> video::formats;
+const std::map<SDL_DisplayOrientation, packed::Str> video::orientations {
+	// { SDL_ORIENTATION_UNKNOWN, nullptr },
+	{ SDL_ORIENTATION_LANDSCAPE, "landscape" },
+	{ SDL_ORIENTATION_LANDSCAPE_FLIPPED, "landscapeFlipped" },
+	{ SDL_ORIENTATION_PORTRAIT, "portrait" },
+	{ SDL_ORIENTATION_PORTRAIT_FLIPPED, "portraitFlipped" },
+};
 
+const std::map<SDL_PixelFormat, packed::Str> video::formats {
+	{ SDL_PIXELFORMAT_RGB332, "rgb332" },
+	{ SDL_PIXELFORMAT_XRGB4444, "xrgb4444" },
+	{ SDL_PIXELFORMAT_XBGR4444, "xbgr4444" },
+	{ SDL_PIXELFORMAT_XRGB1555, "xrgb1555" },
+	{ SDL_PIXELFORMAT_XBGR1555, "xbgr1555" },
+	{ SDL_PIXELFORMAT_ARGB4444, "argb4444" },
+	{ SDL_PIXELFORMAT_RGBA4444, "rgba4444" },
+	{ SDL_PIXELFORMAT_ABGR4444, "abgr4444" },
+	{ SDL_PIXELFORMAT_BGRA4444, "bgra4444" },
+	{ SDL_PIXELFORMAT_ARGB1555, "argb1555" },
+	{ SDL_PIXELFORMAT_RGBA5551, "rgba5551" },
+	{ SDL_PIXELFORMAT_ABGR1555, "abgr1555" },
+	{ SDL_PIXELFORMAT_BGRA5551, "bgra5551" },
+	{ SDL_PIXELFORMAT_RGB565, "rgb565" },
+	{ SDL_PIXELFORMAT_BGR565, "bgr565" },
+	{ SDL_PIXELFORMAT_RGB24, "rgb24" },
+	{ SDL_PIXELFORMAT_BGR24, "bgr24" },
+	{ SDL_PIXELFORMAT_XRGB8888, "xrgb8888" },
+	{ SDL_PIXELFORMAT_RGBX8888, "rgbx8888" },
+	{ SDL_PIXELFORMAT_XBGR8888, "xbgr8888" },
+	{ SDL_PIXELFORMAT_BGRX8888, "bgrx8888" },
+	{ SDL_PIXELFORMAT_ARGB8888, "argb8888" },
+	{ SDL_PIXELFORMAT_RGBA8888, "rgba8888" },
+	{ SDL_PIXELFORMAT_ABGR8888, "abgr8888" },
+	{ SDL_PIXELFORMAT_BGRA8888, "bgra8888" },
+	{ SDL_PIXELFORMAT_ARGB2101010, "argb2101010" },
+	{ SDL_PIXELFORMAT_XRGB2101010, "xrgb2101010" },
+	{ SDL_PIXELFORMAT_XBGR2101010, "xbgr2101010" },
+	{ SDL_PIXELFORMAT_ABGR2101010, "abgr2101010" },
+	{ SDL_PIXELFORMAT_RGB48, "rgb48" },
+	{ SDL_PIXELFORMAT_BGR48, "bgr48" },
+	{ SDL_PIXELFORMAT_RGBA64, "rgba64" },
+	{ SDL_PIXELFORMAT_ARGB64, "argb64" },
+	{ SDL_PIXELFORMAT_BGRA64, "bgra64" },
+	{ SDL_PIXELFORMAT_ABGR64, "abgr64" },
+	{ SDL_PIXELFORMAT_RGB48_FLOAT, "rgb48f" },
+	{ SDL_PIXELFORMAT_BGR48_FLOAT, "bgr48f" },
+	{ SDL_PIXELFORMAT_RGBA64_FLOAT, "rgba64f" },
+	{ SDL_PIXELFORMAT_ARGB64_FLOAT, "argb64f" },
+	{ SDL_PIXELFORMAT_BGRA64_FLOAT, "bgra64f" },
+	{ SDL_PIXELFORMAT_ABGR64_FLOAT, "abgr64f" },
+	{ SDL_PIXELFORMAT_RGB96_FLOAT, "rgb96f" },
+	{ SDL_PIXELFORMAT_BGR96_FLOAT, "bgr96f" },
+	{ SDL_PIXELFORMAT_RGBA128_FLOAT, "rgba128f" },
+	{ SDL_PIXELFORMAT_ARGB128_FLOAT, "argb128f" },
+	{ SDL_PIXELFORMAT_BGRA128_FLOAT, "bgra128f" },
+	{ SDL_PIXELFORMAT_ABGR128_FLOAT, "abgr128f" },
+	{ SDL_PIXELFORMAT_YV12, "yv12" },
+	{ SDL_PIXELFORMAT_IYUV, "iyuv" },
+	{ SDL_PIXELFORMAT_YUY2, "yuy2" },
+	{ SDL_PIXELFORMAT_UYVY, "uyvy" },
+	{ SDL_PIXELFORMAT_YVYU, "yvyu" },
+	{ SDL_PIXELFORMAT_NV12, "nv12" },
+	{ SDL_PIXELFORMAT_NV21, "nv21" },
+	{ SDL_PIXELFORMAT_P010, "p010" },
+};
+
+
+static packed::Value
+getDisplayMode (const SDL_DisplayMode *mode)
+{
+	packed::Value result = packed::Value::object();
+	result.set("width", mode->w);
+	result.set("height", mode->h);
+	result.set("pixelDensity", mode->pixel_density);
+
+	// SDL already keeps refresh rates at 2 decimals, so the rounding only strips
+	// the float-to-double noise and the value converts back to the same float.
+	packed::Value frequency;
+	if (mode->refresh_rate != 0.0f) { frequency = std::round((double) mode->refresh_rate * 100.0) / 100.0; }
+	result.set("frequency", std::move(frequency));
+
+	packed::Value format;
+	auto format_entry = video::formats.find(mode->format);
+	if (format_entry != video::formats.end()) { format = packed::Value::ref(format_entry->second); }
+	result.set("format", std::move(format));
+
+	return result;
+}
 
 packed::Value
 video::_getDisplay (SDL_DisplayID display_id)
@@ -29,15 +115,12 @@ video::_getDisplay (SDL_DisplayID display_id)
 	if (_name != nullptr) { name = _name; }
 	else { SDL_ClearError(); }
 
-	packed::Value format;
-	packed::Value frequency;
 	const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(display_id);
-	if (mode == nullptr) { SDL_ClearError(); }
-	else {
-		auto format_entry = video::formats.find(mode->format);
-		if (format_entry != video::formats.end()) { format = packed::Value::ref(format_entry->second); }
-		if (mode->refresh_rate != 0.0f) { frequency = mode->refresh_rate; }
+	if (mode == nullptr) {
+		SDL_ClearError();
+		return packed::Value();
 	}
+	packed::Value current_mode = getDisplayMode(mode);
 
 	// Can't fail: SDL only rejects unknown displays (falling back to the full
 	// bounds otherwise), and SDL_GetDisplayBounds just succeeded for this one.
@@ -53,6 +136,16 @@ video::_getDisplay (SDL_DisplayID display_id)
 	if (_scale == 0.0f) { SDL_ClearError(); }
 	else { scale = _scale; }
 
+	packed::Value modes = packed::Value::array();
+	int num_modes = 0;
+	global::SdlArray<SDL_DisplayMode *> _modes(SDL_GetFullscreenDisplayModes(display_id, &num_modes));
+	if (!_modes) { SDL_ClearError(); }
+	else {
+		for (int i = 0; i < num_modes; i++) {
+			modes.push(getDisplayMode(_modes[i]));
+		}
+	}
+
 	SDL_DisplayOrientation _orientation = SDL_GetCurrentDisplayOrientation(display_id);
 	auto orientation_entry = video::orientations.find(_orientation);
 	packed::Value orientation;
@@ -62,12 +155,12 @@ video::_getDisplay (SDL_DisplayID display_id)
 	packed::Value display = packed::Value::object();
 	display.set("id", display_id);
 	display.set("name", std::move(name));
-	display.set("format", std::move(format));
-	display.set("frequency", std::move(frequency));
 	display.set("geometry", std::move(geometry));
 	display.set("usable", std::move(usable));
 	display.set("scale", std::move(scale));
 	display.set("orientation", std::move(orientation));
+	display.set("currentMode", std::move(current_mode));
+	display.set("modes", std::move(modes));
 
 	return display;
 }
@@ -94,7 +187,7 @@ video::_getDisplays (Napi::Env &env)
 }
 
 Napi::Value
-video::getDrivers(const Napi::CallbackInfo &info)
+video::getDrivers (const Napi::CallbackInfo &info)
 {
 	Napi::Env env = info.Env();
 
@@ -114,7 +207,7 @@ video::getDrivers(const Napi::CallbackInfo &info)
 }
 
 Napi::Value
-video::getDisplays(const Napi::CallbackInfo &info)
+video::getDisplays (const Napi::CallbackInfo &info)
 {
 	Napi::Env env = info.Env();
 
@@ -122,7 +215,7 @@ video::getDisplays(const Napi::CallbackInfo &info)
 }
 
 Napi::Value
-video::convert(const Napi::CallbackInfo &info)
+video::convert (const Napi::CallbackInfo &info)
 {
 	Napi::Env env = info.Env();
 

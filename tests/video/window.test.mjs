@@ -73,13 +73,38 @@ T.test("sdl::window", async (t) => {
 		t.equal(window1.fullscreen, false)
 		{
 			const window3 = sdl.video.createWindow({ fullscreen: true })
-			t.equal(window3.fullscreen, true)
-			window3.destroy()
+			try { t.ok(await waitFor(() => window3.fullscreen)) }
+			finally { window3.destroy() }
 		}
 		window1.setFullscreen(true)
 		t.ok(await waitFor(() => window1.fullscreen))
 		window1.setFullscreen(false)
 		t.ok(await waitFor(() => !window1.fullscreen))
+
+		t.equal(window1.fullscreenMode, null)
+		{
+			const mode = window1.display?.modes.at(-1)
+			if (mode) {
+				window1.setFullscreenMode(mode)
+				t.equal(window1.fullscreenMode, mode)
+				t.ok(window1.fullscreenMode === mode)
+				window1.setFullscreenMode({ ...mode })
+				t.ok(window1.fullscreenMode === mode)
+
+				const { width, height } = mode
+				t.throws(() => { window1.setFullscreenMode({ ...mode, display: { id: -1 } }) })
+				t.throws(() => { window1.setFullscreenMode({ ...mode, width: width + 100000 }) })
+				t.throwsWith(() => { window1.setFullscreenMode({ width, height }) }, (error) => { t.equal(error.message, "mode is missing display, pixelDensity, frequency, format") })
+				t.equal(window1.fullscreenMode, mode)
+			}
+			window1.setFullscreenMode(null)
+			t.equal(window1.fullscreenMode, null)
+			if (mode) {
+				const window3 = sdl.video.createWindow({ visible: false, fullscreenMode: mode })
+				try { t.equal(window3.fullscreenMode, mode) }
+				finally { window3.destroy() }
+			}
+		}
 
 		t.equal(window1.resizable, false)
 		t.equal(window2.resizable, true)
@@ -91,17 +116,21 @@ T.test("sdl::window", async (t) => {
 		t.equal(window1.borderless, false)
 		{
 			const window3 = sdl.video.createWindow({ borderless: true })
-			t.equal(window3.borderless, true)
-			window3.destroy()
+			try { t.equal(window3.borderless, true) }
+			finally { window3.destroy() }
 		}
 		window1.setBorderless(true)
 		t.equal(window1.borderless, true)
-		t.throws(() => { window1.setResizable(true) })
-		t.throwsNot(() => { window1.setResizable(false) })
+		window1.setResizable(true)
+		t.equal(window1.resizable, true)
+		t.equal(window1.borderless, true)
+		window1.setResizable(false)
 		window1.setBorderless(false)
 		t.equal(window1.borderless, false)
-		t.throws(() => { window2.setBorderless(true) })
-		t.throwsNot(() => { window2.setBorderless(false) })
+		window2.setBorderless(true)
+		t.equal(window2.borderless, true)
+		t.equal(window2.resizable, true)
+		window2.setBorderless(false)
 		t.equal(window2.resizable, true)
 		t.equal(window2.borderless, false)
 
@@ -209,5 +238,19 @@ T.test("sdl::window", async (t) => {
 	finally {
 		if (!window1.destroyed) { window1.destroy() }
 		if (window2 && !window2.destroyed) { window2.destroy() }
+	}
+})
+
+T.test("sdl::window has no listeners of its own", (t) => {
+	const window = sdl.video.createWindow({ visible: false })
+	try {
+		t.equal(window.listenerCount('close'), 0)
+		t.equal(window.listeners('close'), [])
+		window.on('close', () => {})
+		window.removeAllListeners('close')
+		t.equal(window.listenerCount('close'), 0)
+	}
+	finally {
+		window.destroy()
 	}
 })

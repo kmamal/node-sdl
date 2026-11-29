@@ -6,8 +6,21 @@
 #include <atomic>
 #include <cstdint>
 
-std::map<bool, packed::Str> audio::device_types;
-std::map<SDL_AudioFormat, packed::Str> audio::formats;
+const std::map<bool, packed::Str> audio::device_types {
+	{ true, "recording" },
+	{ false, "playback" },
+};
+
+const std::map<SDL_AudioFormat, packed::Str> audio::formats {
+	{ SDL_AUDIO_S8, "s8" },
+	{ SDL_AUDIO_U8, "u8" },
+	{ SDL_AUDIO_S16LE, "s16le" },
+	{ SDL_AUDIO_S16BE, "s16be" },
+	{ SDL_AUDIO_S32LE, "s32le" },
+	{ SDL_AUDIO_S32BE, "s32be" },
+	{ SDL_AUDIO_F32LE, "f32le" },
+	{ SDL_AUDIO_F32BE, "f32be" },
+};
 
 struct StreamState;
 
@@ -179,18 +192,6 @@ _setFormat (packed::Value &target, SDL_AudioDeviceID id)
 	target.set("buffered", sample_frames);
 }
 
-static void
-_setFormat (Napi::Object &target, SDL_AudioDeviceID id)
-{
-	packed::Value format = packed::Value::object();
-	_setFormat(format, id);
-
-	Napi::Env env = target.Env();
-	for (const packed::Member &member : format.members()) {
-		target.Set(member.key, member.value.toNapi(env));
-	}
-}
-
 static SDL_AudioDeviceID
 _defaultId (bool is_recording)
 {
@@ -215,7 +216,7 @@ audio::_getDevice (SDL_AudioDeviceID id)
 }
 
 packed::Value
-audio::_getFormat(SDL_AudioDeviceID id)
+audio::_getFormat (SDL_AudioDeviceID id)
 {
 	packed::Value result = packed::Value::object();
 	_setFormat(result, id);
@@ -223,7 +224,7 @@ audio::_getFormat(SDL_AudioDeviceID id)
 }
 
 packed::Value
-audio::_getDefaultDevice(bool is_recording)
+audio::_getDefaultDevice (bool is_recording)
 {
 	packed::Value device = packed::Value::object();
 	device.set("id", packed::Value());
@@ -257,7 +258,7 @@ _getDevices (Napi::Env &env, bool is_recording)
 }
 
 Napi::Value
-audio::getDrivers(const Napi::CallbackInfo &info)
+audio::getDrivers (const Napi::CallbackInfo &info)
 {
 	Napi::Env env = info.Env();
 
@@ -280,7 +281,7 @@ audio::getDrivers(const Napi::CallbackInfo &info)
 }
 
 Napi::Value
-audio::getDevices(const Napi::CallbackInfo &info)
+audio::getDevices (const Napi::CallbackInfo &info)
 {
 	Napi::Env env = info.Env();
 
@@ -307,7 +308,6 @@ audio::open (const Napi::CallbackInfo &info)
 	int channels = info[4].As<Napi::Number>().Int32Value();
 	int samples = info[5].As<Napi::Number>().Int32Value();
 	Napi::Function callback = info[6].As<Napi::Function>();
-	Napi::Object device = info[7].As<Napi::Object>();
 
 	SDL_AudioDeviceID device_id = has_id
 		? info[0].As<Napi::Number>().Uint32Value()
@@ -368,15 +368,16 @@ audio::open (const Napi::CallbackInfo &info)
 	}
 
 	try {
-		_setFormat(device, audio_id);
+		packed::Value result = packed::Value::object();
+		result.set("id", audio_id);
+		result.set("format", audio::_getFormat(audio_id));
+		return result.toNapi(env);
 	}
 	catch (...) {
 		_destroy(audio_id, entry, true);
 		open_streams.erase(audio_id);
 		throw;
 	}
-
-	return Napi::Number::New(env, audio_id);
 }
 
 Napi::Value
@@ -520,16 +521,13 @@ audio::close (const Napi::CallbackInfo &info)
 	global::assertReady(env);
 
 	SDL_AudioDeviceID audio_id = info[0].As<Napi::Number>().Uint32Value();
-	Napi::Object device = info[1].As<Napi::Object>();
 
 	OpenStream &entry = _getEntry(env, audio_id);
 	SDL_AudioDeviceID device_id = entry.device_id;
 	_destroy(audio_id, entry, entry.env == (napi_env) env);
 	open_streams.erase(audio_id);
 
-	_setFormat(device, device_id);
-
-	return env.Undefined();
+	return audio::_getFormat(device_id).toNapi(env);
 }
 
 Napi::Value

@@ -13,26 +13,26 @@ namespace joystick {
 		~JoysticksLock () { SDL_UnlockJoysticks(); }
 	};
 
-	extern std::map<SDL_JoystickType, packed::Str> types;
-	extern std::map<Uint8, packed::Str> hat_positions;
+	extern const std::map<SDL_JoystickType, packed::Str> types;
+	extern const std::map<Uint8, packed::Str> hat_positions;
 	extern SDL_GUID zero_guid;
 
 	double mapAxis (SDL_Joystick *joystick, int axis);
 	double mapAxisValue (int value);
 	packed::Value _getDevice (SDL_JoystickID id);
 	Napi::Array _getDevices (Napi::Env &env);
-	packed::Value getPowerInfo(SDL_Joystick *joystick);
+	packed::Value getPowerInfo (SDL_Joystick *joystick);
 	const char *getState (SDL_Joystick *joystick, packed::Value &dst);
-	packed::Value mapPowerInfo(SDL_PowerState state, int percent);
+	packed::Value mapPowerInfo (SDL_PowerState state, int percent);
 
-	Napi::Value getDevices(const Napi::CallbackInfo &info);
-	Napi::Value open(const Napi::CallbackInfo &info);
-	Napi::Value getCapabilities(const Napi::CallbackInfo &info);
-	Napi::Value setLed(const Napi::CallbackInfo &info);
-	Napi::Value setPlayer(const Napi::CallbackInfo &info);
-	Napi::Value rumble(const Napi::CallbackInfo &info);
-	Napi::Value rumbleTriggers(const Napi::CallbackInfo &info);
-	Napi::Value close(const Napi::CallbackInfo &info);
+	Napi::Value getDevices (const Napi::CallbackInfo &info);
+	Napi::Value open (const Napi::CallbackInfo &info);
+	Napi::Value getCapabilities (const Napi::CallbackInfo &info);
+	Napi::Value setLed (const Napi::CallbackInfo &info);
+	Napi::Value setPlayer (const Napi::CallbackInfo &info);
+	Napi::Value rumble (const Napi::CallbackInfo &info);
+	Napi::Value rumbleTriggers (const Napi::CallbackInfo &info);
+	Napi::Value close (const Napi::CallbackInfo &info);
 
 }; // namespace joystick
 

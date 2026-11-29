@@ -70,6 +70,8 @@ let polling = false
 let pollInterval = null
 let pollingFast = null
 
+// I would like to move this to native code eventually.
+// Sadly a native uv_timer poll loop would needs direct libuv calls, making the binary non-portable across Node.js versions.
 const setPollingFast = (fast) => {
 	if (!isMainThread || fast === pollingFast) { return }
 	pollingFast = fast
@@ -96,6 +98,16 @@ const withoutPolling = (fn) => {
 
 const setDemand = (demand) => { setPollingFast(Bindings.events_setDemand(demand)) }
 
+let refCount = 0
+
+const ref = () => {
+	if (++refCount === 1) { setDemand(true) }
+}
+
+const unref = () => {
+	if (--refCount === 0) { setDemand(false) }
+}
+
 const stopPolling = () => {
 	Timers.clearInterval(pollInterval)
 	pollInterval = null
@@ -106,7 +118,8 @@ const broadcastChange = (name) => { Bindings.events_broadcastChange(name) }
 Globals.events = {
 	poll,
 	withoutPolling,
-	setDemand,
+	ref,
+	unref,
 	stopPolling,
 	broadcastChange,
 }

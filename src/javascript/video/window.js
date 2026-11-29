@@ -2,10 +2,13 @@ const Globals = require('../globals')
 const Bindings = require('../bindings')
 const Enums = require('../enums')
 const { EventsViaPoll } = require('../events/events-via-poll')
+const { tryEmit } = require('../events/try')
+const { findMode } = require('./display-mode')
 const {
 	validateBoolean,
 	validateString,
 	validateObject,
+	validateFunction,
 	validateInt32,
 	validateFloat,
 	validatePositiveFloat,
@@ -54,6 +57,58 @@ const validEvents = [
 	'dropComplete',
 ]
 
+const handleHitTest = (windowId, x, y) => {
+	const window = Globals.windows.all.get(windowId)
+	if (!window?._hitTest) { return Enums.hitTestResult.normal }
+
+	let value
+	hitTestDepth++
+	try {
+		Globals.events.withoutPolling(() => {
+			try {
+				const result = window._hitTest(x, y)
+				value = result === undefined ? Enums.hitTestResult.normal : Enums.hitTestResult[result]
+				if (value === undefined) { throw Object.assign(new Error("invalid hit test result"), { result }) }
+			}
+			catch (error) { tryEmit(window, 'error', error) }
+		})
+	}
+	finally { hitTestDepth-- }
+	return value ?? Enums.hitTestResult.normal
+}
+
+const fullscreenModeFields = [ 'display', 'width', 'height', 'pixelDensity', 'frequency', 'format' ]
+
+const findFullscreenMode = (mode) => {
+	const display = Globals.displays.find(({ id }) => id === mode.display?.id)
+	return (display && findMode(display.modes, mode)) ?? null
+}
+
+// Modes have no id, so they are matched by value.
+// Partial specs are rejected because frequency and format can legitimately be null.
+const resolveFullscreenMode = (name, mode) => {
+	if (mode === null) { return null }
+
+	validateObject(name, mode)
+
+	const missing = fullscreenModeFields.filter((field) => mode[field] === undefined)
+	if (missing.length > 0) { throw Object.assign(new Error(`${name} is missing ${missing.join(', ')}`), { [name]: mode }) }
+
+	const found = findFullscreenMode(mode)
+	if (!found) { throw Object.assign(new Error(`${name} must be from display.modes`), { [name]: mode }) }
+	return found
+}
+
+const packFullscreenMode = (mode) => {
+	if (mode === null) { return null }
+
+	const { display, width, height, pixelDensity, frequency, format } = mode
+	return [ display.id, width, height, pixelDensity, frequency, Enums.pixelFormat[format] ?? null ]
+}
+
+let hitTestDepth = 0
+let hitTestHandlerRegistered = false
+
 class Window extends EventsViaPoll {
 	constructor (options = {}) {
 		super(validEvents)
@@ -67,6 +122,7 @@ class Window extends EventsViaPoll {
 			width, height,
 			visible = true,
 			fullscreen = false,
+			fullscreenMode = null,
 			resizable = false,
 			borderless = false,
 			alwaysOnTop = false,
@@ -96,7 +152,6 @@ class Window extends EventsViaPoll {
 		validateBoolean('opengl', opengl)
 		validateBoolean('webgpu', webgpu)
 		if (display !== undefined && (x !== undefined || y !== undefined)) { throw Object.assign(new Error("display and x/y are mutually exclusive"), { display, x, y }) }
-		if (resizable && borderless) { throw Object.assign(new Error("resizable and borderless are mutually exclusive"), { resizable, borderless }) }
 		if (opengl && webgpu) { throw Object.assign(new Error("opengl and webgpu are mutually exclusive"), { opengl, webgpu }) }
 		if (opengl && (hasAccelerated || hasVsync)) { throw Object.assign(new Error("opengl and accelerated/vsync are mutually exclusive"), { opengl, accelerated, vsync }) }
 		if (webgpu && (hasAccelerated || hasVsync)) { throw Object.assign(new Error("webgpu and accelerated/vsync are mutually exclusive"), { webgpu, accelerated, vsync }) }
@@ -108,6 +163,9 @@ class Window extends EventsViaPoll {
 			if (!found) { throw Object.assign(new Error("display must be from sdl.video.displays"), { display }) }
 			displayId = found.id
 		}
+
+		if (fullscreenMode !== null) { Globals.events.poll() }
+		const resolvedFullscreenMode = resolveFullscreenMode('fullscreenMode', fullscreenMode)
 
 		const result = Bindings.window_create(
 			title,
@@ -126,6 +184,7 @@ class Window extends EventsViaPoll {
 			opengl,
 			webgpu,
 			transparent
+			packFullscreenMode(resolvedFullscreenMode),
 		)
 
 		this._id = result.id
@@ -139,6 +198,7 @@ class Window extends EventsViaPoll {
 		this._pixelHeight = result.pixelHeight
 		this._displayId = result.displayId
 		this._fullscreen = result.fullscreen
+		this._fullscreenMode = resolvedFullscreenMode
 		this._resizable = result.resizable
 		this._borderless = result.borderless
 		this._alwaysOnTop = result.alwaysOnTop
@@ -152,16 +212,13 @@ class Window extends EventsViaPoll {
 		this._minimized = result.minimized
 		this._maximized = result.maximized
 		this._relativeMouseMode = false
+		this._hitTest = null
 		this._destroyed = false
 
 		Globals.windows.all.set(this._id, this)
 
-		// Keeps Node.js alive while windows are open
-		const keepAlive = () => {}
-		this.on('close', keepAlive)
-		this._addInternalListener('removeListener', (type, listener) => {
-			if (listener === keepAlive && !this._destroyed) { this.on('close', keepAlive) }
-		})
+		// Keep Node.js alive while windows are open
+		Globals.events.ref()
 
 		// Manually emit some initial events for convenience.
 		// Note that these can duplicate real events.
@@ -324,6 +381,24 @@ class Window extends EventsViaPoll {
 		Bindings.window_setFullscreen(this._id, fullscreen)
 	}
 
+	get fullscreenMode () {
+		Globals.events.poll()
+		validateNotDestroyed(this)
+
+		if (this._fullscreenMode === null) { return null }
+
+		return findFullscreenMode(this._fullscreenMode)
+	}
+
+	setFullscreenMode (mode) {
+		Globals.events.poll()
+		validateNotDestroyed(this)
+
+		const resolved = resolveFullscreenMode('mode', mode)
+		Bindings.window_setFullscreenMode(this._id, packFullscreenMode(resolved))
+		this._fullscreenMode = resolved
+	}
+
 	get resizable () {
 		validateNotDestroyed(this)
 
@@ -334,7 +409,6 @@ class Window extends EventsViaPoll {
 		validateNotDestroyed(this)
 
 		validateBoolean('resizable', resizable)
-		if (resizable && this._borderless) { throw Object.assign(new Error("resizable and borderless are mutually exclusive"), { resizable, borderless: this._borderless }) }
 
 		this._resizable = Bindings.window_setResizable(this._id, resizable)
 	}
@@ -349,7 +423,6 @@ class Window extends EventsViaPoll {
 		validateNotDestroyed(this)
 
 		validateBoolean('borderless', borderless)
-		if (borderless && this._resizable) { throw Object.assign(new Error("resizable and borderless are mutually exclusive"), { resizable: this._resizable, borderless }) }
 
 		this._borderless = Bindings.window_setBorderless(this._id, borderless)
 	}
@@ -493,6 +566,29 @@ class Window extends EventsViaPoll {
 
 	unsetRelativeMouseMode () { this.setRelativeMouseMode(false) }
 
+	setHitTest (hitTest) {
+		validateNotDestroyed(this)
+
+		if (hitTest !== null) { validateFunction('hitTest', hitTest) }
+
+		if (!hitTestHandlerRegistered) {
+			Bindings.window_registerHitTestHandler(handleHitTest)
+			hitTestHandlerRegistered = true
+		}
+
+		const previous = this._hitTest
+		this._hitTest = hitTest
+		if ((hitTest !== null) !== (previous !== null)) {
+			try { Bindings.window_setHitTest(this._id, hitTest !== null) }
+			catch (error) {
+				this._hitTest = previous
+				throw error
+			}
+		}
+	}
+
+	unsetHitTest () { this.setHitTest(null) }
+
 	render (width, height, stride, format, buffer, options = {}) {
 		validateNotDestroyed(this)
 
@@ -554,6 +650,7 @@ class Window extends EventsViaPoll {
 		validateNotDestroyed(this)
 
 		this._destroyed = true
+		Globals.events.unref()
 		Globals.windows.all.delete(this._id)
 		if (Globals.windows.hovered === this) { Globals.windows.hovered = null }
 		if (Globals.windows.focused === this) { Globals.windows.focused = null }
@@ -564,7 +661,7 @@ class Window extends EventsViaPoll {
 		}
 
 		// Defer the native destruction until the pump has unwound.
-		if (Bindings.events_isDispatchingFromWatch()) {
+		if (hitTestDepth > 0 || Bindings.events_isDispatchingFromWatch()) {
 			process.nextTick(destroyNative)
 		}
 		else {

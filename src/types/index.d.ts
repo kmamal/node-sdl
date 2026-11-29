@@ -12,7 +12,7 @@ export namespace Events {
 	export namespace Display {
 
 		interface DisplayEvent extends BaseEvent {
-			readonly device: Sdl.Video.Display
+			readonly display: Sdl.Video.Display
 		}
 
 		export interface Add extends DisplayEvent {
@@ -547,11 +547,30 @@ export namespace Sdl {
 			= 'nearest'
 			| 'linear'
 
+		export type HitTestResult
+			= 'normal'
+			| 'draggable'
+			| 'resizeTopLeft'
+			| 'resizeTop'
+			| 'resizeTopRight'
+			| 'resizeRight'
+			| 'resizeBottomRight'
+			| 'resizeBottom'
+			| 'resizeBottomLeft'
+			| 'resizeLeft'
+
+		export interface DisplayMode {
+			readonly display: Display
+			readonly width: Points
+			readonly height: Points
+			readonly pixelDensity: number
+			readonly frequency: number | null
+			readonly format: Format | null
+		}
+
 		export interface Display {
 			readonly id: number
 			readonly name: string | null
-			readonly format: Format | null
-			readonly frequency: number | null
 			readonly geometry: {
 				readonly x: Points
 				readonly y: Points
@@ -566,6 +585,8 @@ export namespace Sdl {
 			}
 			readonly scale: number | null
 			readonly orientation: Orientation | null
+			readonly currentMode: DisplayMode
+			readonly modes: readonly DisplayMode[]
 		}
 
 		export interface Window extends EventEmitter {
@@ -630,6 +651,9 @@ export namespace Sdl {
 			readonly fullscreen: boolean
 			setFullscreen (fullscreen: boolean): void
 
+			readonly fullscreenMode: DisplayMode | null
+			setFullscreenMode (mode: DisplayMode | null): void
+
 			readonly resizable: boolean
 			setResizable (resizable: boolean): void
 
@@ -665,6 +689,9 @@ export namespace Sdl {
 			readonly relativeMouseMode: boolean
 			setRelativeMouseMode (relative?: boolean): void
 			unsetRelativeMouseMode (): void
+
+			setHitTest (hitTest: ((x: Points, y: Points) => HitTestResult | undefined) | null): void
+			unsetHitTest (): void
 
 			render (width: number, height: number, stride: number, format: Format | FormatAlias, buffer: Buffer, options?: {
 				scaling?: Scaling,
@@ -715,6 +742,7 @@ export namespace Sdl {
 				height?: Points
 				visible?: boolean
 				fullscreen?: boolean
+				fullscreenMode?: DisplayMode | null
 				resizable?: boolean
 				borderless?: boolean
 				alwaysOnTop?: boolean

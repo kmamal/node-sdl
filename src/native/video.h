@@ -8,15 +8,15 @@
 
 namespace video {
 
-	extern std::map<SDL_DisplayOrientation, packed::Str> orientations;
-	extern std::map<SDL_PixelFormat, packed::Str> formats;
+	extern const std::map<SDL_DisplayOrientation, packed::Str> orientations;
+	extern const std::map<SDL_PixelFormat, packed::Str> formats;
 
 	packed::Value _getDisplay (SDL_DisplayID display_id);
 	Napi::Array _getDisplays (Napi::Env &env);
 
-	Napi::Value getDrivers(const Napi::CallbackInfo &info);
-	Napi::Value getDisplays(const Napi::CallbackInfo &info);
-	Napi::Value convert(const Napi::CallbackInfo &info);
+	Napi::Value getDrivers (const Napi::CallbackInfo &info);
+	Napi::Value getDisplays (const Napi::CallbackInfo &info);
+	Napi::Value convert (const Napi::CallbackInfo &info);
 
 }; // namespace video
 

@@ -42,6 +42,7 @@ init (Napi::Env env, Napi::Object exports)
 	exports.Set("window_setPosition", Napi::Function::New<window::setPosition>(env));
 	exports.Set("window_setSize", Napi::Function::New<window::setSize>(env));
 	exports.Set("window_setFullscreen", Napi::Function::New<window::setFullscreen>(env));
+	exports.Set("window_setFullscreenMode", Napi::Function::New<window::setFullscreenMode>(env));
 	exports.Set("window_setResizable", Napi::Function::New<window::setResizable>(env));
 	exports.Set("window_setBorderless", Napi::Function::New<window::setBorderless>(env));
 	exports.Set("window_setRelativeMouseMode", Napi::Function::New<window::setRelativeMouseMode>(env));
@@ -56,6 +57,8 @@ init (Napi::Env env, Napi::Object exports)
 	exports.Set("window_render", Napi::Function::New<window::render>(env));
 	exports.Set("window_setIcon", Napi::Function::New<window::setIcon>(env));
 	exports.Set("window_flash", Napi::Function::New<window::flash>(env));
+	exports.Set("window_registerHitTestHandler", Napi::Function::New<window::registerHitTestHandler>(env));
+	exports.Set("window_setHitTest", Napi::Function::New<window::setHitTest>(env));
 	exports.Set("window_destroy", Napi::Function::New<window::destroy>(env));
 
 	exports.Set("keyboard_getKey", Napi::Function::New<keyboard::getKey>(env));
@@ -116,6 +119,7 @@ init (Napi::Env env, Napi::Object exports)
 	exports.Set("testing_setVirtualJoystickButton", Napi::Function::New<testing::setVirtualJoystickButton>(env));
 	exports.Set("testing_detachVirtualJoystick", Napi::Function::New<testing::detachVirtualJoystick>(env));
 	exports.Set("testing_pushAudioDeviceEvent", Napi::Function::New<testing::pushAudioDeviceEvent>(env));
+	exports.Set("testing_hitTest", Napi::Function::New<testing::hitTest>(env));
 
 	exports.Set("power_getInfo", Napi::Function::New<power::getInfo>(env));
 

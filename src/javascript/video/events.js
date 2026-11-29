@@ -4,6 +4,7 @@ const { video: videoModule } = require('.')
 const { mapKey } = require('../keyboard/key-mapping')
 const { refreshDevices: refreshTouchDevices } = require('../touch/devices')
 const { tryEmit, tryCall } = require('../events/try')
+const { internModes } = require('./display-mode')
 
 const handleDisplayEvent = (event) => {
 	const { type } = event
@@ -14,8 +15,8 @@ const handleDisplayEvent = (event) => {
 			delete event.display
 
 			if (Globals.displays.some((a) => a.id === display.id)) { return }
-			Globals.displays.push(display)
-			event.device = display
+			Globals.displays.push(internModes(display))
+			event.display = display
 		} break
 
 		case 'displayRemove': {
@@ -24,7 +25,7 @@ const handleDisplayEvent = (event) => {
 
 			const index = Globals.displays.findIndex((a) => a.id === displayId)
 			if (index === -1) { return }
-			event.device = Globals.displays[index]
+			event.display = Globals.displays[index]
 			Globals.displays.splice(index, 1)
 		} break
 
@@ -40,8 +41,8 @@ const handleDisplayEvent = (event) => {
 			const display = Globals.displays.find((a) => a.id === displayId)
 			if (!display) { return }
 
-			Object.assign(display, fresh)
-			event.device = display
+			Object.assign(display, internModes(fresh, display))
+			event.display = display
 		} break
 
 		// No default

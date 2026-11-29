@@ -1,5 +1,7 @@
 #include "window.h"
 #include "global.h"
+#include "threads.h"
+#include <map>
 #include <SDL3/SDL.h>
 #include <string>
 #include <cstdint>
@@ -18,6 +20,8 @@ window::resetTexture (SDL_Window *window)
 		SDL_SetPointerProperty(props, TEXTURE_PROPERTY, nullptr);
 	}
 }
+
+static std::map<napi_env, Napi::FunctionReference> hit_test_handlers;
 
 static SDL_Window *
 getWindow (Napi::Env &env, SDL_WindowID window_id)
@@ -77,7 +81,7 @@ getWindow (Napi::Env &env, SDL_WindowID window_id)
 #endif
 
 static void
-updateRenderer(
+updateRenderer (
 	Napi::Env &env,
 	SDL_Window *window,
 	bool *is_accelerated,
@@ -121,6 +125,37 @@ updateRenderer(
 	else { *vsync = actual_vsync; }
 }
 
+
+static void
+applyFullscreenMode (Napi::Env &env, SDL_Window *window, SDL_WindowID window_id, const Napi::Value &value)
+{
+	if (value.IsNull()) {
+		if (!SDL_SetWindowFullscreenMode(window, nullptr)) {
+			throw global::sdlError(env, "SDL_SetWindowFullscreenMode", window_id, "NULL");
+		}
+		return;
+	}
+
+	Napi::Array fields = value.As<Napi::Array>();
+
+	// The mode is rebuilt from its public fields instead of looked up in SDL's list.
+	// SDL only stores a copy of what it is given and re-resolves the real entry with its own matcher.
+	// That matcher ignores the fields left zeroed here.
+	SDL_DisplayMode mode;
+	SDL_zero(mode);
+	mode.displayID = fields.Get(0u).As<Napi::Number>().Uint32Value();
+	mode.w = fields.Get(1u).As<Napi::Number>().Int32Value();
+	mode.h = fields.Get(2u).As<Napi::Number>().Int32Value();
+	mode.pixel_density = fields.Get(3u).As<Napi::Number>().FloatValue();
+	mode.refresh_rate = fields.Get(4u).IsNull() ? 0.0f : fields.Get(4u).As<Napi::Number>().FloatValue();
+	mode.format = fields.Get(5u).IsNull()
+		? SDL_PIXELFORMAT_UNKNOWN
+		: (SDL_PixelFormat) fields.Get(5u).As<Napi::Number>().Int32Value();
+
+	if (!SDL_SetWindowFullscreenMode(window, &mode)) {
+		throw global::sdlError(env, "SDL_SetWindowFullscreenMode", window_id, mode.displayID, mode.w, mode.h, mode.pixel_density, mode.refresh_rate, mode.format);
+	}
+}
 
 Napi::Value
 window::create (const Napi::CallbackInfo &info)
@@ -287,6 +322,8 @@ window::create (const Napi::CallbackInfo &info)
 			updateRenderer(env, window, &is_accelerated, &vsync);
 		}
 
+		if (!info[15].IsNull()) { applyFullscreenMode(env, window, window_id, info[15]); }
+
 		if (is_visible && !SDL_ShowWindow(window)) {
 			throw global::sdlError(env, "SDL_ShowWindow", window_id);
 		}
@@ -346,13 +383,12 @@ window::create (const Napi::CallbackInfo &info)
 		}
 		result.Set("native", native);
 
+		threads::trackOpen(env, threads::WINDOW, window_id);
+
 		return result;
 	}
 	catch (...) {
-		// SDL_DestroyWindow() tears the renderer down but doesn't free it, so without this it would leak until SDL_Quit().
-		SDL_Renderer *renderer = SDL_GetRenderer(window);
-		if (renderer != nullptr) { SDL_DestroyRenderer(renderer); }
-		SDL_DestroyWindow(window);
+		window::destroyWindow(window);
 		throw;
 	}
 }
@@ -434,6 +470,20 @@ window::setFullscreen (const Napi::CallbackInfo &info)
 	if (!SDL_SetWindowFullscreen(window, is_fullscreen)) {
 		throw global::sdlError(env, "SDL_SetWindowFullscreen", window_id, is_fullscreen);
 	}
+
+	return env.Undefined();
+}
+
+Napi::Value
+window::setFullscreenMode (const Napi::CallbackInfo &info)
+{
+	Napi::Env env = info.Env();
+
+	SDL_WindowID window_id = info[0].As<Napi::Number>().Uint32Value();
+
+	SDL_Window *window = getWindow(env, window_id);
+
+	applyFullscreenMode(env, window, window_id, info[1]);
 
 	return env.Undefined();
 }
@@ -774,6 +824,67 @@ window::flash (const Napi::CallbackInfo &info)
 	return env.Undefined();
 }
 
+SDL_HitTestResult SDLCALL
+window::hitTest (SDL_Window *window, const SDL_Point *area, void *data)
+{
+	auto entry = hit_test_handlers.find((napi_env) data);
+	if (entry == hit_test_handlers.end()) { return SDL_HITTEST_NORMAL; }
+
+	Napi::Env env = entry->second.Env();
+	Napi::HandleScope scope(env);
+
+	Napi::Value result = entry->second.Call({
+		Napi::Number::New(env, SDL_GetWindowID(window)),
+		Napi::Number::New(env, area->x),
+		Napi::Number::New(env, area->y),
+	});
+
+	return (SDL_HitTestResult) result.As<Napi::Number>().Int32Value();
+}
+
+Napi::Value
+window::registerHitTestHandler (const Napi::CallbackInfo &info)
+{
+	Napi::Env env = info.Env();
+
+	hit_test_handlers[env] = Napi::Persistent(info[0].As<Napi::Function>());
+
+	return env.Undefined();
+}
+
+void
+window::forgetEnv (napi_env env)
+{
+	hit_test_handlers.erase(env);
+}
+
+Napi::Value
+window::setHitTest (const Napi::CallbackInfo &info)
+{
+	Napi::Env env = info.Env();
+
+	SDL_WindowID window_id = info[0].As<Napi::Number>().Uint32Value();
+	bool enabled = info[1].As<Napi::Boolean>().Value();
+
+	SDL_Window *window = getWindow(env, window_id);
+
+	if (!SDL_SetWindowHitTest(window, enabled ? window::hitTest : nullptr, enabled ? (void *) (napi_env) env : nullptr)) {
+		throw global::sdlError(env, "SDL_SetWindowHitTest", window_id, enabled);
+	}
+
+	return env.Undefined();
+}
+
+void
+window::destroyWindow (SDL_Window *window)
+{
+	// SDL_DestroyWindow() tears the renderer down but doesn't free it, so without this it would leak until SDL_Quit().
+	SDL_Renderer *renderer = SDL_GetRenderer(window);
+	if (renderer != nullptr) { SDL_DestroyRenderer(renderer); }
+
+	SDL_DestroyWindow(window);
+}
+
 Napi::Value
 window::destroy (const Napi::CallbackInfo &info)
 {
@@ -783,11 +894,8 @@ window::destroy (const Napi::CallbackInfo &info)
 
 	SDL_Window *window = getWindow(env, window_id);
 
-	// SDL_DestroyWindow() tears the renderer down but doesn't free it, so without this it would leak until SDL_Quit().
-	SDL_Renderer *renderer = SDL_GetRenderer(window);
-	if (renderer != nullptr) { SDL_DestroyRenderer(renderer); }
-
-	SDL_DestroyWindow(window);
+	window::destroyWindow(window);
+	threads::trackClose(env, threads::WINDOW, window_id);
 
 	return env.Undefined();
 }
