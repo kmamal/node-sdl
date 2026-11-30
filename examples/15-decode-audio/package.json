@@ -1,0 +1,14 @@
+{
+  "version": "0.0.0",
+  "name": "sdl-example-decode-audio",
+  "main": "index.js",
+  "type": "module",
+  "dependencies": {
+    "@kmamal/media-decoders": "*",
+    "@kmamal/sdl": "*"
+  },
+  "allowScripts": {
+    "@kmamal/media-decoders": true,
+    "@kmamal/sdl": true
+  }
+}

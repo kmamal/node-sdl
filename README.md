@@ -22,7 +22,7 @@ SDL bindings for Node.js. Gives desktop applications access to features that Nod
 - 📋 Clipboard manipulation
 - 🔋 Battery status
 
-In addition, all these things can now be used without a browser:
+In addition, it allows you to use these APIs and libraries without a browser:
 
 - __Canvas2D:__ [@napi-rs/canvas](https://www.npmjs.com/package/@napi-rs/canvas). In my experience, it is the fastest of the many canvas libraries on npm.
 - __WebGL:__ [@kmamal/gl](https://github.com/kmamal/headless-gl#readme). A fork of [headless-gl](https://github.com/stackgl/headless-gl#readme) modified to render directly to SDL windows.
