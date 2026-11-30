@@ -7,14 +7,15 @@
     "package": "packager --include \"src/**/*.js\" --include \"assets/**/*\" --include \"package*.json\" --out-dir dist"
   },
   "dependencies": {
-    "@kmamal/sdl": "*",
-    "ffmpeg-static": "*"
+    "@kmamal/image": "*",
+    "@kmamal/media-decoders": "*",
+    "@kmamal/sdl": "*"
   },
   "devDependencies": {
     "@kmamal/packager": "*"
   },
   "allowScripts": {
-    "@kmamal/sdl": true,
-    "ffmpeg-static": true
+    "@kmamal/media-decoders": true,
+    "@kmamal/sdl": true
   }
 }

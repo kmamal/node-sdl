@@ -1,5 +1,5 @@
 import sdl from '@kmamal/sdl'
-import createContext from 'gl'
+import createContext from '@kmamal/gl'
 
 const window = sdl.video.createWindow({
 	resizable: true,

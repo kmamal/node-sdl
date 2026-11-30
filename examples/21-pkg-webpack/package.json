@@ -7,8 +7,8 @@
     "package": "cd scripts && node package.mjs"
   },
   "dependencies": {
-    "@kmamal/sdl": "*",
-    "bmp-js": "*"
+    "@kmamal/image": "*",
+    "@kmamal/sdl": "*"
   },
   "devDependencies": {
     "@yao-pkg/pkg": "*",

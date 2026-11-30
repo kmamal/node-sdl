@@ -1,9 +1,10 @@
 import sdl from '@kmamal/sdl'
-import { PNG } from 'pngjs'
+import { decodeImage } from '@kmamal/image'
+import path from 'node:path'
 import fs from 'node:fs'
 
-const imageData = fs.readFileSync('./assets/megaman.png')
-const image = PNG.sync.read(imageData)
+const { width, height, data } = await decodeImage(await fs.promises.readFile(path.join(import.meta.dirname, 'assets/megaman.png')))
+const image = { width, height, data: Buffer.from(data.buffer, data.byteOffset, data.byteLength) }
 
 const window = sdl.video.createWindow({ resizable: true })
 

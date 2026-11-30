@@ -17,7 +17,7 @@ await fs.promises.writeFile(
 		bin: "index.js",
 		pkg: {
 			scripts: "index.js",
-			assets: [ "../assets/**/*" ],
+			assets: [ "../assets/**/*", "../node_modules/@img/**/*" ],
 		},
 	}, null, 2),
 )

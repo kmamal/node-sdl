@@ -14,6 +14,10 @@ export default {
 				return callback(null, `commonjs ./sdl.node`)
 			}
 
+			if (request === 'sharp') {
+				return callback(null, 'commonjs sharp')
+			}
+
 			callback()
 		},
 	],

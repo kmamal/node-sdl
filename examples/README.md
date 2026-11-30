@@ -41,7 +41,7 @@ Look at the pixel format that the canvas library's buffer uses.
 ## [6. (Indirect) WebGL Drawing](https://github.com/kmamal/node-sdl/tree/master/examples/06-indirect-webgl-drawing)
 
 You probably wouldn't use this approach in a real application, but it shows why we needed [`@kmamal/gl`](https://github.com/kmamal/headless-gl#readme).
-Here the base [`gl`](https://github.com/stackgl/headless-gl#readme) library fills a buffer with data.
+Here `@kmamal/gl` creates a headless context, as the base [`gl`](https://github.com/stackgl/headless-gl#readme) library does, and fills a buffer with data.
 The idea matches the previous example, but it uses the 3D WebGL API instead of the 2D Canvas API.
 
 This approach has two problems:
@@ -52,7 +52,7 @@ This is a minor annoyance, because you can arrange your drawing code to compensa
 1. The data makes a wasteful round trip.
 You send it to the GPU, read the result back into memory, and then send it to the GPU again for display.
 
-Note also that we had to set `accelerated: false` for the window, because `gl` interferes with hardware-accelerated windows.
+Note also that we had to set `accelerated: false` for the window, because the headless context interferes with the window when SDL renders it with OpenGL.
 
 ## [7. (Direct) WebGL Drawing](https://github.com/kmamal/node-sdl/tree/master/examples/07-webgl-drawing)
 
@@ -64,10 +64,11 @@ The window is double-buffered, so we must call `gl.swap()` twice when the window
 
 Uses the popular [`regl`](https://www.npmjs.com/package/regl) library to simplify the WebGL code.
 
-## [9. FFmpeg video/image loading](https://github.com/kmamal/node-sdl/tree/master/examples/09-ffmpeg-video)
+## [9. Decoding video/images](https://github.com/kmamal/node-sdl/tree/master/examples/09-decode-video)
 
 You can load static assets into your application in many ways.
-This example uses FFmpeg, through the [`ffmpeg-static`](https://www.npmjs.com/package/ffmpeg-static) package, to decode an image and a video into raw pixels that we render to the screen.
+This example decodes a video with [`@kmamal/media-decoders`](https://github.com/kmamal/media-decoders#readme), which uses FFmpeg, and an image with [`@kmamal/image`](https://github.com/kmamal/image#readme), and renders the raw pixels to the screen.
+Each play starts with a seek, and the frames carry the number of the segment that they belong to, so frames that were decoded before the seek can be skipped.
 
 ## [10. Joystick monitor](https://github.com/kmamal/node-sdl/tree/master/examples/10-joystick)
 
@@ -91,10 +92,11 @@ We lowered the `buffered` option so that the hardware delivers audio samples mor
 Listens to the mic and plays back the recording with an echo effect.
 Wear headphones for this one, or you will create a feedback loop.
 
-## [15. FFmpeg audio loading](https://github.com/kmamal/node-sdl/tree/master/examples/15-ffmpeg-audio)
+## [15. Decoding audio](https://github.com/kmamal/node-sdl/tree/master/examples/15-decode-audio)
 
 This example repeats example 9 with audio files.
-We again use [`ffmpeg-static`](https://www.npmjs.com/package/ffmpeg-static), this time to decode a .wav file into a raw PCM buffer for playback.
+We again use [`@kmamal/media-decoders`](https://github.com/kmamal/media-decoders#readme), this time its `decodeAudioInterleaved()` function, to decode a .wav file into raw PCM samples.
+It returns all the channels interleaved in a single array, which is the layout that playback expects.
 
 ## [16. Audio rendering thread](https://github.com/kmamal/node-sdl/tree/master/examples/16-audio-thread)
 
@@ -125,12 +127,15 @@ A [GitHub workflow file](https://github.com/kmamal/node-sdl/tree/master/examples
 This example packages the application with [`@yao-pkg/pkg`](https://www.npmjs.com/package/@yao-pkg/pkg), a fork of the original [`vercel/pkg`](https://github.com/vercel/pkg).
 Because `pkg` does not yet support ES modules, we use the older CommonJS modules.
 SDL is dynamically linked, so you must distribute the library files along with the executable.
+`@kmamal/image` decodes images with `sharp`, which loads its native code from the `@img` packages, so the `pkg` config includes them as assets.
+The image is read into a buffer before `decodeImage()` decodes it, because `sharp` can't read files from inside the executable.
 
 ## [21. Packaging using PKG and Webpack](https://github.com/kmamal/node-sdl/tree/master/examples/21-pkg-webpack)
 
 To use ES modules in our code, we must first transform the code before we pass it to `pkg`.
 This example resembles the previous one, except that we first run webpack to bundle the project into the `build` folder, and then run `pkg` on that folder.
 The build folder needs its own `package.json` file.
+webpack can't bundle `sharp`, which `@kmamal/image` uses, so the webpack config leaves it as an external, and `pkg` picks it up from `node_modules`.
 
 
 // TODO: more

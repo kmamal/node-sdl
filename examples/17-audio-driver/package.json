@@ -4,12 +4,12 @@
   "main": "index.js",
   "type": "module",
   "dependencies": {
+    "@kmamal/media-decoders": "*",
     "@kmamal/sdl": "*",
-    "@napi-rs/canvas": "*",
-    "ffmpeg-static": "*"
+    "@napi-rs/canvas": "*"
   },
   "allowScripts": {
-    "@kmamal/sdl": true,
-    "ffmpeg-static": true
+    "@kmamal/media-decoders": true,
+    "@kmamal/sdl": true
   }
 }

@@ -6,15 +6,15 @@
     "package": "cd scripts && node package.mjs"
   },
   "dependencies": {
-    "@kmamal/sdl": "*",
-    "bmp-js": "*"
+    "@kmamal/image": "*",
+    "@kmamal/sdl": "*"
   },
   "devDependencies": {
     "@yao-pkg/pkg": "*"
   },
   "pkg": {
     "scripts": "src/**/*.js",
-    "assets": [ "assets/**/*" ]
+    "assets": [ "assets/**/*", "node_modules/@img/**/*" ]
   },
   "bin": "src/index.js",
   "allowScripts": {

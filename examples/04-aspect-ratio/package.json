@@ -4,8 +4,8 @@
   "main": "index.js",
   "type": "module",
   "dependencies": {
-    "@kmamal/sdl": "*",
-    "pngjs": "7.0.0"
+    "@kmamal/image": "*",
+    "@kmamal/sdl": "*"
   },
   "allowScripts": {
     "@kmamal/sdl": true

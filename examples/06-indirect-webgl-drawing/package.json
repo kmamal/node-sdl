@@ -4,10 +4,11 @@
   "main": "index.js",
   "type": "module",
   "dependencies": {
-    "@kmamal/sdl": "*",
-    "gl": "*"
+    "@kmamal/gl": "*",
+    "@kmamal/sdl": "*"
   },
   "allowScripts": {
+    "@kmamal/gl": true,
     "@kmamal/sdl": true
   }
 }

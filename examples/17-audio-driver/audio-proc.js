@@ -1,14 +1,13 @@
 import sdl from '@kmamal/sdl'
-import { loadAudio } from './ffmpeg.js'
+import decoders from '@kmamal/media-decoders'
+import fs from 'node:fs'
 import path from 'node:path'
 
-const channels = 1
 const frequency = 48e3
 
-const audioBuffer = await loadAudio(
-	path.join(import.meta.dirname, 'assets/audio.wav'),
-	{ channels, frequency },
-)
+const fileData = await fs.promises.readFile(path.join(import.meta.dirname, 'assets/audio.wav'))
+const { channels, data } = await decoders.decodeAudioInterleaved(fileData, { sampleRate: frequency })
+const audioBuffer = Buffer.from(data.buffer)
 
 let playbackStream
 let startTime
