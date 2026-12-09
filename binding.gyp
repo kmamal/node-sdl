@@ -71,6 +71,7 @@
                         'xcode_settings': {
                             'OTHER_CFLAGS': ['-std=c++17'],
                             'WARNING_CFLAGS': ['-Wall', '-Wextra'],
+                            'GCC_SYMBOLS_PRIVATE_EXTERN': 'YES',
                         },
                         'include_dirs': [
                             '$(SDL_INC)',
