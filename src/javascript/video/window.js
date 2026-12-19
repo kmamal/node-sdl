@@ -126,6 +126,7 @@ class Window extends EventsViaPoll {
 			resizable = false,
 			borderless = false,
 			alwaysOnTop = false,
+			utility = false,
 			accelerated,
 			vsync,
 			opengl = false,
@@ -146,6 +147,7 @@ class Window extends EventsViaPoll {
 		validateBoolean('resizable', resizable)
 		validateBoolean('borderless', borderless)
 		validateBoolean('alwaysOnTop', alwaysOnTop)
+		validateBoolean('utility', utility)
 		if (hasAccelerated) { validateBoolean('accelerated', accelerated) }
 		if (hasVsync) { validateVsync(vsync) }
 		validateBoolean('opengl', opengl)
@@ -183,6 +185,7 @@ class Window extends EventsViaPoll {
 			opengl,
 			webgpu,
 			packFullscreenMode(resolvedFullscreenMode),
+			utility,
 		)
 
 		this._id = result.id
@@ -200,6 +203,7 @@ class Window extends EventsViaPoll {
 		this._resizable = result.resizable
 		this._borderless = result.borderless
 		this._alwaysOnTop = result.alwaysOnTop
+		this._utility = result.utility
 		this._accelerated = result.accelerated
 		this._vsync = result.vsync
 		this._native = result.native
@@ -429,6 +433,12 @@ class Window extends EventsViaPoll {
 		validateNotDestroyed(this)
 
 		return this._alwaysOnTop
+	}
+
+	get utility () {
+		validateNotDestroyed(this)
+
+		return this._utility
 	}
 
 	get accelerated () {

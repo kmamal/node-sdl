@@ -23,6 +23,7 @@ T.test("sdl::video.createWindow validates options", (t) => {
 	t.throws(() => { create({ resizable: 1 }) })
 	t.throws(() => { create({ borderless: 1 }) })
 	t.throws(() => { create({ alwaysOnTop: 1 }) })
+	t.throws(() => { create({ utility: 1 }) })
 	t.throws(() => { create({ accelerated: 1 }) })
 	t.throws(() => { create({ vsync: 2 ** 31 }) })
 	t.throws(() => { create({ opengl: 1 }) })
@@ -114,6 +115,7 @@ T.test("sdl::window render, icon, and misc calls", (t) => {
 
 		t.throwsNot(() => { window.setSizeInPixels(120, 130) })
 		t.equal(typeof window.alwaysOnTop, 'boolean')
+		t.equal(typeof window.utility, 'boolean')
 	}
 	finally { window.destroy() }
 })
@@ -152,6 +154,7 @@ T.test("sdl::window methods throw after destroy", (t) => {
 		() => window.resizable,
 		() => window.borderless,
 		() => window.alwaysOnTop,
+		() => window.utility,
 		() => window.accelerated,
 		() => window.vsync,
 		() => window.opengl,

@@ -25,6 +25,7 @@ T.test("sdl::window", async (t) => {
 			visible: false,
 			resizable: true,
 			alwaysOnTop: true,
+			utility: true,
 			accelerated: false,
 			vsync: 0,
 		})
@@ -136,6 +137,9 @@ T.test("sdl::window", async (t) => {
 
 		t.equal(window1.alwaysOnTop, false)
 		t.equal(window2.alwaysOnTop, true)
+
+		t.equal(window1.utility, false)
+		t.equal(window2.utility, true)
 
 		t.equal(window1.accelerated, true)
 		t.equal(window2.accelerated, false)

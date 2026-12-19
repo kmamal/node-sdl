@@ -662,6 +662,8 @@ export namespace Sdl {
 
 			readonly alwaysOnTop: boolean
 
+			readonly utility: boolean
+
 			readonly accelerated: boolean | null
 			setAccelerated (accelerated: boolean): void
 
@@ -746,6 +748,7 @@ export namespace Sdl {
 				resizable?: boolean
 				borderless?: boolean
 				alwaysOnTop?: boolean
+				utility?: boolean
 				accelerated?: boolean
 				vsync?: number
 				opengl?: boolean

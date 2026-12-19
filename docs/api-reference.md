@@ -87,6 +87,7 @@
     - [window.borderless](#windowborderless)
     - [window.setBorderless(borderless)](#windowsetborderlessborderless)
     - [window.alwaysOnTop](#windowalwaysontop)
+    - [window.utility](#windowutility)
     - [window.accelerated](#windowaccelerated)
     - [window.setAccelerated(accelerated)](#windowsetacceleratedaccelerated)
     - [window.vsync](#windowvsync)
@@ -696,6 +697,7 @@ The window under the mouse, or `null` if the mouse is not over a window.
   - `resizable: <boolean>` Set to `true` to allow resizing the window by dragging its borders. Default: `false`
   - `borderless: <boolean>` Set to `true` to hide the window's borders and title bar completely. Default: `false`
   - `alwaysOnTop: <boolean>` Set to `true` to always show the window above others. Default: `false`
+  - `utility: <boolean>` Set to `true` to create a utility window. Default: `false`
   - `accelerated: <boolean>` Set to `false` to disable hardware accelerated rendering. Default: `true`. Can't be set together with `opengl` or `webgpu`.
   - `vsync: <number>` The vsync interval. See [`window.vsync`](#windowvsync). Default: `1`. Can't be set together with `opengl` or `webgpu`.
   - `opengl: <boolean>` Set to `true` to create an OpenGL-compatible window (for use with [@kmamal/gl](https://github.com/kmamal/headless-gl#readme)). Default: `false`
@@ -1132,6 +1134,12 @@ The [`borderless`](#windowborderless) property updates immediately to the value 
 
 Is `true` if the window was created with `alwaysOnTop: true`.
 Such a window always appears above other windows.
+
+### window.utility
+
+- `<boolean>`
+
+Is `true` if the window was created with `utility: true`.
 
 ### window.accelerated
 

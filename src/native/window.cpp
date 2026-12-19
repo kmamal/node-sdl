@@ -173,6 +173,7 @@ window::create (const Napi::CallbackInfo &info)
 	bool is_resizable = info[8].As<Napi::Boolean>().Value();
 	bool is_borderless = info[9].As<Napi::Boolean>().Value();
 	bool is_always_on_top = info[10].As<Napi::Boolean>().Value();
+	bool is_utility = info[16].As<Napi::Boolean>().Value();
 	bool is_opengl = info[13].As<Napi::Boolean>().Value();
 	bool is_webgpu = info[14].As<Napi::Boolean>().Value();
 	bool has_renderer = !is_opengl && !is_webgpu;
@@ -185,6 +186,7 @@ window::create (const Napi::CallbackInfo &info)
 		| (is_resizable ? SDL_WINDOW_RESIZABLE : 0)
 		| (is_borderless ? SDL_WINDOW_BORDERLESS : 0)
 		| (is_always_on_top ? SDL_WINDOW_ALWAYS_ON_TOP : 0)
+		| (is_utility ? SDL_WINDOW_UTILITY : 0)
 		| (is_opengl ? SDL_WINDOW_OPENGL : 0)
 		| (is_webgpu ? GPU_WINDOW_FLAG : 0)
 		;
@@ -332,6 +334,7 @@ window::create (const Napi::CallbackInfo &info)
 		is_resizable = actual_flags & SDL_WINDOW_RESIZABLE;
 		is_borderless = actual_flags & SDL_WINDOW_BORDERLESS;
 		is_always_on_top = actual_flags & SDL_WINDOW_ALWAYS_ON_TOP;
+		is_utility = actual_flags & SDL_WINDOW_UTILITY;
 		bool is_minimized = actual_flags & SDL_WINDOW_MINIMIZED;
 		bool is_maximized = actual_flags & SDL_WINDOW_MAXIMIZED;
 
@@ -367,6 +370,7 @@ window::create (const Napi::CallbackInfo &info)
 		result.Set("resizable", is_resizable);
 		result.Set("borderless", is_borderless);
 		result.Set("alwaysOnTop", is_always_on_top);
+		result.Set("utility", is_utility);
 		result.Set("minimized", is_minimized);
 		result.Set("maximized", is_maximized);
 		if (has_renderer) {
