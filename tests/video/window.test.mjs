@@ -95,7 +95,9 @@ T.test("sdl::window", async (t) => {
 				const { width, height } = mode
 				t.throws(() => { window1.setFullscreenMode({ ...mode, display: { id: -1 } }) })
 				t.throws(() => { window1.setFullscreenMode({ ...mode, width: width + 100000 }) })
-				t.throwsWith(() => { window1.setFullscreenMode({ width, height }) }, (error) => { t.equal(error.message, "mode is missing display, pixelDensity, frequency, format") })
+				t.throwsWith(() => { window1.setFullscreenMode({ width, height }) }, (error) => {
+					t.equal(error.message, "mode is missing display, pixelDensity, frequency, format")
+				})
 				t.equal(window1.fullscreenMode, mode)
 			}
 			window1.setFullscreenMode(null)
@@ -242,6 +244,89 @@ T.test("sdl::window", async (t) => {
 	finally {
 		if (!window1.destroyed) { window1.destroy() }
 		if (window2 && !window2.destroyed) { window2.destroy() }
+	}
+})
+
+T.test("sdl::window parent", (t) => {
+	const parent = sdl.video.createWindow({ visible: false })
+	try {
+		const child = sdl.video.createWindow({ visible: false, parent })
+		const grandchild = sdl.video.createWindow({ visible: false, parent: child })
+		const other = sdl.video.createWindow({ visible: false, parent })
+		const closed = []
+		for (const window of [ child, grandchild, other ]) {
+			window.on('close', () => closed.push(window))
+		}
+
+		t.equal(child.parent, parent)
+		t.equal(grandchild.parent, child)
+
+		other.destroy()
+		t.equal(parent.destroyed, false)
+
+		parent.destroy()
+		t.equal(child.destroyed, true)
+		t.equal(grandchild.destroyed, true)
+		t.equal(closed, [ other, grandchild, child ])
+	}
+	finally {
+		if (!parent.destroyed) { parent.destroy() }
+	}
+})
+
+T.test("sdl::window close listener of a child can destroy an ancestor", (t) => {
+	for (const depth of [ 1, 2 ]) {
+		const windows = [ sdl.video.createWindow({ visible: false }) ]
+		try {
+			for (let i = 0; i < depth; i++) {
+				windows.push(sdl.video.createWindow({ visible: false, parent: windows.at(-1) }))
+			}
+			const sibling = sdl.video.createWindow({ visible: false, parent: windows[0] })
+			const all = [ ...windows, sibling ]
+			const closes = all.map(() => 0)
+			for (const [ index, window ] of all.entries()) {
+				window.on('close', () => { closes[index]++ })
+			}
+			windows.at(-1).on('close', () => { windows[0].destroy() })
+
+			windows[0].destroy()
+			t.equal(closes, all.map(() => 1))
+			t.equal(all.map((w) => w.destroyed), all.map(() => true))
+		}
+		finally {
+			if (!windows[0].destroyed) { windows[0].destroy() }
+		}
+	}
+})
+
+T.test("sdl::window setParent", (t) => {
+	const first = sdl.video.createWindow({ visible: false })
+	const second = sdl.video.createWindow({ visible: false })
+	const window = sdl.video.createWindow({ visible: false })
+	try {
+		window.setParent(first)
+		t.equal(window.parent, first)
+		window.setParent(first)
+		t.equal(window.parent, first)
+
+		window.setParent(second)
+		t.equal(window.parent, second)
+		first.destroy()
+		t.equal(window.destroyed, false)
+
+		window.setParent(null)
+		t.equal(window.parent, null)
+		second.destroy()
+		t.equal(window.destroyed, false)
+
+		window.setParent(sdl.video.createWindow({ visible: false }))
+		window.parent.destroy()
+		t.equal(window.destroyed, true)
+	}
+	finally {
+		for (const w of [ first, second, window ]) {
+			if (!w.destroyed) { w.destroy() }
+		}
 	}
 })
 

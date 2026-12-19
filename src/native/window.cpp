@@ -174,6 +174,7 @@ window::create (const Napi::CallbackInfo &info)
 	bool is_borderless = info[9].As<Napi::Boolean>().Value();
 	bool is_always_on_top = info[10].As<Napi::Boolean>().Value();
 	bool is_utility = info[16].As<Napi::Boolean>().Value();
+	SDL_Window *parent = info[17].IsNull() ? nullptr : getWindow(env, info[17].As<Napi::Number>().Uint32Value());
 	bool is_opengl = info[13].As<Napi::Boolean>().Value();
 	bool is_webgpu = info[14].As<Napi::Boolean>().Value();
 	bool has_renderer = !is_opengl && !is_webgpu;
@@ -208,6 +209,11 @@ window::create (const Napi::CallbackInfo &info)
 		&& SDL_SetNumberProperty(create_props, SDL_PROP_WINDOW_CREATE_FLAGS_NUMBER, desired_flags);
 	if (!numbers_set) {
 		Napi::Error error = global::sdlError(env, "SDL_SetNumberProperty", x, y, width, height, desired_flags);
+		SDL_DestroyProperties(create_props);
+		throw error;
+	}
+	if (parent != nullptr && !SDL_SetPointerProperty(create_props, SDL_PROP_WINDOW_CREATE_PARENT_POINTER, parent)) {
+		Napi::Error error = global::sdlError(env, "SDL_SetPointerProperty", info[17].As<Napi::Number>().Uint32Value());
 		SDL_DestroyProperties(create_props);
 		throw error;
 	}
@@ -408,6 +414,22 @@ window::setTitle (const Napi::CallbackInfo &info)
 	}
 
 	return Napi::String::New(env, SDL_GetWindowTitle(window));
+}
+
+Napi::Value
+window::setParent (const Napi::CallbackInfo &info)
+{
+	Napi::Env env = info.Env();
+
+	SDL_WindowID window_id = info[0].As<Napi::Number>().Uint32Value();
+	SDL_Window *window = getWindow(env, window_id);
+	SDL_Window *parent = info[1].IsNull() ? nullptr : getWindow(env, info[1].As<Napi::Number>().Uint32Value());
+
+	if (!SDL_SetWindowParent(window, parent)) {
+		throw global::sdlError(env, "SDL_SetWindowParent", window_id);
+	}
+
+	return env.Undefined();
 }
 
 Napi::Value

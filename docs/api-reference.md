@@ -88,6 +88,8 @@
     - [window.setBorderless(borderless)](#windowsetborderlessborderless)
     - [window.alwaysOnTop](#windowalwaysontop)
     - [window.utility](#windowutility)
+    - [window.parent](#windowparent)
+    - [window.setParent(parent)](#windowsetparentparent)
     - [window.accelerated](#windowaccelerated)
     - [window.setAccelerated(accelerated)](#windowsetacceleratedaccelerated)
     - [window.vsync](#windowvsync)
@@ -698,6 +700,7 @@ The window under the mouse, or `null` if the mouse is not over a window.
   - `borderless: <boolean>` Set to `true` to hide the window's borders and title bar completely. Default: `false`
   - `alwaysOnTop: <boolean>` Set to `true` to always show the window above others. Default: `false`
   - `utility: <boolean>` Set to `true` to create a utility window. Default: `false`
+  - `parent: <Window>|<null>` The window that this window should be a child of. Default: `null`
   - `accelerated: <boolean>` Set to `false` to disable hardware accelerated rendering. Default: `true`. Can't be set together with `opengl` or `webgpu`.
   - `vsync: <number>` The vsync interval. See [`window.vsync`](#windowvsync). Default: `1`. Can't be set together with `opengl` or `webgpu`.
   - `opengl: <boolean>` Set to `true` to create an OpenGL-compatible window (for use with [@kmamal/gl](https://github.com/kmamal/headless-gl#readme)). Default: `false`
@@ -1140,6 +1143,21 @@ Such a window always appears above other windows.
 - `<boolean>`
 
 Is `true` if the window was created with `utility: true`.
+
+### window.parent
+
+- `<Window>|<null>`
+
+The window that this window is a child of, or `null`.
+
+### window.setParent(parent)
+
+- `parent: <Window>|<null>`: The new parent window, or `null` to make this a standalone window again.
+
+Makes this window a child of another window, or detaches it from its current parent.
+A child window stays above its parent, and is hidden, shown, and minimized along with it.
+Destroying the parent, first destroys its children.
+[destroyGently()](#windowdestroygently) asks the children before the parent, and if any of them prevents it, nothing is destroyed.
 
 ### window.accelerated
 

@@ -201,6 +201,37 @@ T.test("sdl::window close events", async (t) => {
 	})
 })
 
+T.test("sdl::window destroyGently asks children first", (t) => {
+	const parent = sdl.video.createWindow({ visible: false })
+	try {
+		const child = sdl.video.createWindow({ visible: false, parent })
+		const grandchild = sdl.video.createWindow({ visible: false, parent: child })
+		const sibling = sdl.video.createWindow({ visible: false, parent })
+		const asked = []
+		const preventers = new Set([ child ])
+		for (const window of [ parent, child, grandchild, sibling ]) {
+			window.on('beforeClose', (event) => {
+				asked.push(window)
+				if (preventers.has(window)) { event.prevent() }
+			})
+		}
+
+		parent.destroyGently()
+		t.equal(asked, [ grandchild, child ])
+		t.equal([ parent, child, grandchild, sibling ].map((w) => w.destroyed), [ false, false, false, false ])
+
+		asked.length = 0
+		preventers.clear()
+		grandchild.on('beforeClose', () => { sibling.destroy() })
+		parent.destroyGently()
+		t.equal(asked, [ grandchild, child, parent ])
+		t.equal([ parent, child, grandchild, sibling ].map((w) => w.destroyed), [ true, true, true, true ])
+	}
+	finally {
+		if (!parent.destroyed) { parent.destroy() }
+	}
+})
+
 T.test("sdl::window close event listener can't keep the window", async (t) => {
 	await withWindow({}, async (window) => {
 		const closes = []

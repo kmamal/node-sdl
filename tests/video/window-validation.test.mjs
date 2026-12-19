@@ -24,6 +24,10 @@ T.test("sdl::video.createWindow validates options", (t) => {
 	t.throws(() => { create({ borderless: 1 }) })
 	t.throws(() => { create({ alwaysOnTop: 1 }) })
 	t.throws(() => { create({ utility: 1 }) })
+	t.throws(() => { create({ parent: {} }) })
+	const destroyed = create()
+	destroyed.destroy()
+	t.throws(() => { create({ parent: destroyed }) })
 	t.throws(() => { create({ accelerated: 1 }) })
 	t.throws(() => { create({ vsync: 2 ** 31 }) })
 	t.throws(() => { create({ opengl: 1 }) })
@@ -52,6 +56,20 @@ T.test("sdl::window validates arguments", (t) => {
 		t.throws(() => { window.setFullscreenMode({ display: sdl.video.displays[0] ?? { id: 0 }, width: 1, height: 1, pixelDensity: 1, frequency: null, format: null }) })
 		t.throws(() => { window.setResizable(1) })
 		t.throws(() => { window.setBorderless(1) })
+		t.throws(() => { window.setParent() })
+		t.throws(() => { window.setParent({}) })
+		t.throws(() => { window.setParent(window) })
+		const destroyed = create()
+		destroyed.destroy()
+		t.throws(() => { window.setParent(destroyed) })
+		const child = create({ parent: window })
+		try {
+			const grandchild = create({ parent: child })
+			t.throws(() => { window.setParent(child) })
+			t.throws(() => { window.setParent(grandchild) })
+			t.equal(window.parent, null)
+		}
+		finally { child.destroy() }
 		t.throws(() => { window.setAccelerated(1) })
 		t.throws(() => { window.setVsync(2 ** 31) })
 		t.throws(() => { window.maximize() })
@@ -116,6 +134,7 @@ T.test("sdl::window render, icon, and misc calls", (t) => {
 		t.throwsNot(() => { window.setSizeInPixels(120, 130) })
 		t.equal(typeof window.alwaysOnTop, 'boolean')
 		t.equal(typeof window.utility, 'boolean')
+		t.equal(window.parent, null)
 	}
 	finally { window.destroy() }
 })
@@ -155,6 +174,8 @@ T.test("sdl::window methods throw after destroy", (t) => {
 		() => window.borderless,
 		() => window.alwaysOnTop,
 		() => window.utility,
+		() => window.parent,
+		() => window.setParent(null),
 		() => window.accelerated,
 		() => window.vsync,
 		() => window.opengl,

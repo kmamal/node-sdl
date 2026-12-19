@@ -24,6 +24,7 @@ const handleAppEvent = ({ type }) => {
 	if (type !== 'quit') { return }
 
 	for (const window of Globals.windows.all.values()) {
+		if (window._parent !== null) { continue }
 		tryCall(() => { window.destroyGently() })
 	}
 }

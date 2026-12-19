@@ -22,6 +22,11 @@ const {
 	validateRgbFormat,
 } = require('./validate')
 
+const validateParent = (parent) => {
+	if (!(parent instanceof Window)) { throw Object.assign(new Error("parent must be a window"), { parent }) }
+	validateNotDestroyed(parent)
+}
+
 const validEvents = [
 	'show',
 	'hide',
@@ -127,6 +132,7 @@ class Window extends EventsViaPoll {
 			borderless = false,
 			alwaysOnTop = false,
 			utility = false,
+			parent = null,
 			accelerated,
 			vsync,
 			opengl = false,
@@ -148,6 +154,7 @@ class Window extends EventsViaPoll {
 		validateBoolean('borderless', borderless)
 		validateBoolean('alwaysOnTop', alwaysOnTop)
 		validateBoolean('utility', utility)
+		if (parent !== null) { validateParent(parent) }
 		if (hasAccelerated) { validateBoolean('accelerated', accelerated) }
 		if (hasVsync) { validateVsync(vsync) }
 		validateBoolean('opengl', opengl)
@@ -186,6 +193,7 @@ class Window extends EventsViaPoll {
 			webgpu,
 			packFullscreenMode(resolvedFullscreenMode),
 			utility,
+			parent?._id ?? null,
 		)
 
 		this._id = result.id
@@ -204,6 +212,8 @@ class Window extends EventsViaPoll {
 		this._borderless = result.borderless
 		this._alwaysOnTop = result.alwaysOnTop
 		this._utility = result.utility
+		this._parent = parent
+		this._children = new Set()
 		this._accelerated = result.accelerated
 		this._vsync = result.vsync
 		this._native = result.native
@@ -218,6 +228,7 @@ class Window extends EventsViaPoll {
 		this._destroyed = false
 
 		Globals.windows.all.set(this._id, this)
+		parent?._children.add(this)
 
 		// Keep Node.js alive while windows are open
 		Globals.events.ref()
@@ -441,6 +452,28 @@ class Window extends EventsViaPoll {
 		return this._utility
 	}
 
+	get parent () {
+		validateNotDestroyed(this)
+
+		return this._parent
+	}
+
+	setParent (parent) {
+		validateNotDestroyed(this)
+
+		if (parent !== null) {
+			validateParent(parent)
+			for (let ancestor = parent; ancestor !== null; ancestor = ancestor._parent) {
+				if (ancestor === this) { throw Object.assign(new Error("parent can't be the window itself or one of its descendants"), { parent }) }
+			}
+		}
+
+		Bindings.window_setParent(this._id, parent?._id ?? null)
+		this._parent?._children.delete(this)
+		this._parent = parent
+		parent?._children.add(this)
+	}
+
 	get accelerated () {
 		validateNotDestroyed(this)
 
@@ -657,7 +690,11 @@ class Window extends EventsViaPoll {
 	destroy () {
 		validateNotDestroyed(this)
 
+		for (const child of this._children) { child.destroy() }
+		if (this._destroyed) { return }
+
 		this._destroyed = true
+		this._parent?._children.delete(this)
 		Globals.events.unref()
 		Globals.windows.all.delete(this._id)
 		if (Globals.windows.hovered === this) { Globals.windows.hovered = null }
@@ -685,8 +722,13 @@ class Window extends EventsViaPoll {
 		})
 	}
 
-	destroyGently () {
-		validateNotDestroyed(this)
+	_preventsClose () {
+		for (const child of [ ...this._children ]) {
+			if (child._destroyed) { continue }
+			if (child._preventsClose()) { return true }
+		}
+
+		if (this._destroyed) { return false }
 
 		let shouldPrevent = false
 		Globals.events.withoutPolling(() => {
@@ -698,7 +740,13 @@ class Window extends EventsViaPoll {
 			}
 			catch (error) { this.emit('error', error) }
 		})
-		if (shouldPrevent) { return }
+		return shouldPrevent
+	}
+
+	destroyGently () {
+		validateNotDestroyed(this)
+
+		if (this._preventsClose()) { return }
 
 		// A listener may have already destroyed the window
 		if (this._destroyed) { return }

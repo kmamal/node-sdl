@@ -664,6 +664,9 @@ export namespace Sdl {
 
 			readonly utility: boolean
 
+			readonly parent: Window | null
+			setParent (parent: Window | null): void
+
 			readonly accelerated: boolean | null
 			setAccelerated (accelerated: boolean): void
 
@@ -749,6 +752,7 @@ export namespace Sdl {
 				borderless?: boolean
 				alwaysOnTop?: boolean
 				utility?: boolean
+				parent?: Window | null
 				accelerated?: boolean
 				vsync?: number
 				opengl?: boolean
