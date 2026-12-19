@@ -41,6 +41,13 @@ getRelease: {
 			}),
 		},
 	)
+	if (response.status === 422) {
+		console.log("release was created by another job", C.version)
+		response = await fetch(
+			`https://api.github.com/repos/${C.owner}/${C.repo}/releases/tags/v${C.version}`,
+			{ headers: commonHeaders },
+		)
+	}
 	if (!response.ok) { throw new Error(`bad status code ${response.status}`) }
 }
 const releaseId = (await response.json()).id
