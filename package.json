@@ -65,9 +65,9 @@
   },
   "devDependencies": {
     "@kmamal/testing": "0.0.34",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "node-addon-api": "8.9.2",
-    "node-gyp": "13.1.0"
+    "node-gyp": "13.2.0"
   },
   "config": {
     "sdl": {
@@ -77,6 +77,6 @@
     }
   },
   "dependencies": {
-    "modern-tar": "0.8.6"
+    "modern-tar": "0.8.7"
   }
 }
