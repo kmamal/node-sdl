@@ -7,9 +7,5 @@
     "@kmamal/gl": "*",
     "@kmamal/sdl": "*",
     "regl": "*"
-  },
-  "allowScripts": {
-    "@kmamal/gl": true,
-    "@kmamal/sdl": true
   }
 }

@@ -51,21 +51,22 @@
       "default": "./src/javascript/index.js"
     }
   },
-  "gypfile": true,
   "scripts": {
     "test": "npx @kmamal/testing",
     "test:stress": "npx @kmamal/testing 'tests/stress/*.stress.mjs'",
-    "install": "cd scripts && node install.mjs",
-    "download-release": "cd scripts && node download-release.mjs",
+    "pretest": "cd scripts && node pretest.mjs",
     "download-sdl": "cd scripts && node download-sdl.mjs",
     "build": "cd scripts && node build.mjs",
+    "build-from-source": "cd scripts && node build-from-source.mjs",
     "upload-release": "cd scripts && node upload-release.mjs",
+    "publish-platforms": "cd scripts && node publish-platforms.mjs",
     "release": "cd scripts && node release.mjs",
     "clean": "cd scripts && node clean.mjs"
   },
   "devDependencies": {
     "@kmamal/testing": "0.0.34",
     "@types/node": "26.6.11",
+    "modern-tar": "0.8.7",
     "node-addon-api": "8.9.2",
     "node-gyp": "13.2.0"
   },
@@ -76,7 +77,12 @@
       "version": "3.4.22"
     }
   },
-  "dependencies": {
-    "modern-tar": "0.8.7"
+  "optionalDependencies": {
+    "@kmamal/sdl-linux-x64": "1.0.0-14",
+    "@kmamal/sdl-linux-arm64": "1.0.0-14",
+    "@kmamal/sdl-darwin-x64": "1.0.0-14",
+    "@kmamal/sdl-darwin-arm64": "1.0.0-14",
+    "@kmamal/sdl-win32-x64": "1.0.0-14",
+    "@kmamal/sdl-win32-arm64": "1.0.0-14"
   }
 }

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The prebuilt binaries now come in a separate package for each platform (`@kmamal/sdl-linux-x64`, ...), which npm installs as an optional dependency. The package no longer has an install script, so nothing needs to be approved. Installing with `--omit=optional` leaves out the binaries and breaks the package.
+- Nothing builds from source at install time any more, and the install-time variables `NODE_SDL_FROM_SOURCE` and `NODE_SDL_SYSTEM` no longer do anything during `npm install`. To build from source, run `npm explore @kmamal/sdl -- npm run build-from-source` (which still honors `NODE_SDL_SYSTEM=1`), or build in a clone and set `NODE_SDL_DIST`. See [building from source](https://github.com/kmamal/node-sdl/tree/master/docs/building-from-source.md).
+
 ## [v1.0.0] - 2026-11-08
 
 ### Changed

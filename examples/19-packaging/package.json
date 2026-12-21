@@ -13,9 +13,5 @@
   },
   "devDependencies": {
     "@kmamal/packager": "*"
-  },
-  "allowScripts": {
-    "@kmamal/media-decoders": true,
-    "@kmamal/sdl": true
   }
 }

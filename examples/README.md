@@ -126,7 +126,7 @@ A [GitHub workflow file](https://github.com/kmamal/node-sdl/tree/master/examples
 
 This example packages the application with [`@yao-pkg/pkg`](https://www.npmjs.com/package/@yao-pkg/pkg), a fork of the original [`vercel/pkg`](https://github.com/vercel/pkg).
 Because `pkg` does not yet support ES modules, we use the older CommonJS modules.
-SDL is dynamically linked, so you must distribute the library files along with the executable.
+`pkg` bundles the `@kmamal/sdl-<platform>-<arch>` package with the addon and the SDL library, and extracts it at startup, so nothing has to be shipped next to the executable.
 `@kmamal/image` decodes images with `sharp`, which loads its native code from the `@img` packages, so the `pkg` config includes them as assets.
 The image is read into a buffer before `decodeImage()` decodes it, because `sharp` can't read files from inside the executable.
 
@@ -135,7 +135,8 @@ The image is read into a buffer before `decodeImage()` decodes it, because `shar
 To use ES modules in our code, we must first transform the code before we pass it to `pkg`.
 This example resembles the previous one, except that we first run webpack to bundle the project into the `build` folder, and then run `pkg` on that folder.
 The build folder needs its own `package.json` file.
-webpack can't bundle `sharp`, which `@kmamal/image` uses, so the webpack config leaves it as an external, and `pkg` picks it up from `node_modules`.
+webpack can't bundle native addons, so the webpack config leaves `@kmamal/sdl` and `sharp` (which `@kmamal/image` uses) as externals, and `pkg` picks them up from `node_modules`.
+`@kmamal/sdl` picks its platform package at runtime, so `pkg` can't find it on its own, and the generated config lists the `@kmamal/sdl-*` packages as assets.
 
 
 // TODO: more

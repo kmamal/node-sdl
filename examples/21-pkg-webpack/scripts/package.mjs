@@ -17,7 +17,7 @@ await fs.promises.writeFile(
 		bin: "index.js",
 		pkg: {
 			scripts: "index.js",
-			assets: [ "../assets/**/*", "../node_modules/@img/**/*" ],
+			assets: [ "../assets/**/*", "../node_modules/@img/**/*", "../node_modules/@kmamal/sdl-*/**/*" ],
 		},
 	}, null, 2),
 )
@@ -30,12 +30,3 @@ execSync(`npx pkg --target ${target} --output dist/example${ext} ./build/package
 	cwd: rootDir,
 	stdio: 'inherit',
 })
-
-await fs.promises.cp(
-	path.join(import.meta.dirname, '../node_modules/@kmamal/sdl/dist'),
-	path.join(import.meta.dirname, '../dist'),
-	{
-		recursive: true,
-		verbatimSymlinks: true,
-	},
-)

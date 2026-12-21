@@ -6,8 +6,5 @@
   "dependencies": {
     "@kmamal/sdl": "*",
     "@napi-rs/canvas": "*"
-  },
-  "allowScripts": {
-    "@kmamal/sdl": true
   }
 }

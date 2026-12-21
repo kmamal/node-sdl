@@ -6,8 +6,5 @@
   "dependencies": {
     "@kmamal/image": "*",
     "@kmamal/sdl": "*"
-  },
-  "allowScripts": {
-    "@kmamal/sdl": true
   }
 }

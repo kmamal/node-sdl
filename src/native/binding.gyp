@@ -7,35 +7,38 @@
             'target_name':
             'sdl',
             'sources': [
-                'src/native/module.cpp',
-                'src/native/enums.cpp',
-                'src/native/global.cpp',
-                'src/native/events.cpp',
-                'src/native/video.cpp',
-                'src/native/window.cpp',
-                'src/native/keyboard.cpp',
-                'src/native/mouse.cpp',
-                'src/native/touch.cpp',
-                'src/native/joystick.cpp',
-                'src/native/gamepad.cpp',
-                'src/native/sensor.cpp',
-                'src/native/audio.cpp',
-                'src/native/clipboard.cpp',
-                'src/native/power.cpp',
-                'src/native/threads.cpp',
-                'src/native/packed.cpp',
-                'src/native/testing.cpp',
+                'module.cpp',
+                'enums.cpp',
+                'global.cpp',
+                'events.cpp',
+                'video.cpp',
+                'window.cpp',
+                'keyboard.cpp',
+                'mouse.cpp',
+                'touch.cpp',
+                'joystick.cpp',
+                'gamepad.cpp',
+                'sensor.cpp',
+                'audio.cpp',
+                'clipboard.cpp',
+                'power.cpp',
+                'threads.cpp',
+                'packed.cpp',
+                'testing.cpp',
             ],
-            'dependencies': [
-                "<!(node -p \"require('node-addon-api').targets\"):node_addon_api_except",
+            'include_dirs': [
+                "<!(node -p \"require('node-addon-api').include_dir\")",
             ],
             'defines': [
                 # Node-API 9, which every supported Node.js (v22.16.0 and later) has
                 'NAPI_VERSION=9',
                 'NODE_ADDON_API_DISABLE_DEPRECATED',
                 'NODE_API_SWALLOW_UNTHROWABLE_EXCEPTIONS',
+                'NAPI_CPP_EXCEPTIONS',
             ],
             'cflags': ['-Wall', '-Wextra'],
+            'cflags!': ['-fno-exceptions'],
+            'cflags_cc!': ['-fno-exceptions'],
             'conditions': [
                 [
                     'werror == 1', {
@@ -64,14 +67,16 @@
                 [
                     'OS == "mac"', {
                         'sources': [
-                            'src/native/cocoa-global.mm',
-                            'src/native/cocoa-window.mm',
+                            'cocoa-global.mm',
+                            'cocoa-window.mm',
                         ],
                         'defines': ['_THREAD_SAFE'],
                         'xcode_settings': {
                             'OTHER_CFLAGS': ['-std=c++17'],
                             'WARNING_CFLAGS': ['-Wall', '-Wextra'],
                             'GCC_SYMBOLS_PRIVATE_EXTERN': 'YES',
+                            'GCC_ENABLE_CPP_EXCEPTIONS': 'YES',
+                            'MACOSX_DEPLOYMENT_TARGET': '10.7',
                         },
                         'include_dirs': [
                             '$(SDL_INC)',
@@ -85,9 +90,10 @@
                 ],
                 [
                     'OS == "win"', {
-                        'defines': ['_REENTRANT'],
+                        'defines': ['_REENTRANT', '_HAS_EXCEPTIONS=1'],
                         'msvs_settings': {
                             'VCCLCompilerTool': {
+                                'ExceptionHandling': 1,
                                 'AdditionalOptions': ['-std:c++17'],
                                 'WarningLevel': '4',
                                 'DisableSpecificWarnings': ['4127'],

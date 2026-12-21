@@ -10,12 +10,8 @@ export default {
 	target: 'node',
 	externals: [
 		({ request }, callback) => {
-			if (request.endsWith('/sdl.node')) {
-				return callback(null, `commonjs ./sdl.node`)
-			}
-
-			if (request === 'sharp') {
-				return callback(null, 'commonjs sharp')
+			if (request === '@kmamal/sdl' || request === 'sharp') {
+				return callback(null, `commonjs ${request}`)
 			}
 
 			callback()

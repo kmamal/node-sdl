@@ -6,9 +6,5 @@
   "dependencies": {
     "@kmamal/media-decoders": "*",
     "@kmamal/sdl": "*"
-  },
-  "allowScripts": {
-    "@kmamal/media-decoders": true,
-    "@kmamal/sdl": true
   }
 }

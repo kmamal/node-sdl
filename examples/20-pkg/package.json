@@ -14,10 +14,10 @@
   },
   "pkg": {
     "scripts": "src/**/*.js",
-    "assets": [ "assets/**/*", "node_modules/@img/**/*" ]
+    "assets": [
+      "assets/**/*",
+      "node_modules/@img/**/*"
+    ]
   },
-  "bin": "src/index.js",
-  "allowScripts": {
-    "@kmamal/sdl": true
-  }
+  "bin": "src/index.js"
 }

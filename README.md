@@ -42,15 +42,12 @@ The package is self-contained. Just run:
 npm install @kmamal/sdl
 ```
 
-You do __not__ need to install any other libraries or DLLs yourself. The install script downloads a compatible version of SDL and places it inside `node_modules`, next to the package's prebuilt binding binaries.
+You do __not__ need to install any other libraries or DLLs yourself.
+The prebuilt binaries and a compatible version of SDL come in a separate package for each platform, like `@kmamal/sdl-linux-x64`, which npm installs automatically as an optional dependency.
+No install scripts run, so there is nothing to approve.
 
-Future versions of npm will require you to approve scripts before they run. Approve this package's script with:
-
-```bash
-npm install-scripts approve @kmamal/sdl
-```
-
-If the install script fails, follow the instructions for [building the package manually](https://github.com/kmamal/node-sdl/tree/master/docs/building-from-source.md).
+Don't install with `--omit=optional`, since that leaves out the binaries.
+On a platform without prebuilt binaries (like musl-based Linux), follow the instructions for [building from source](https://github.com/kmamal/node-sdl/tree/master/docs/building-from-source.md).
 
 ## Examples
 
