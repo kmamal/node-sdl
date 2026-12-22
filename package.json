@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0-14",
+  "version": "1.0.0-15",
   "name": "@kmamal/sdl",
   "description": "SDL bindings for Node.js",
   "keywords": [
@@ -78,11 +78,11 @@
     }
   },
   "optionalDependencies": {
-    "@kmamal/sdl-linux-x64": "1.0.0-14",
-    "@kmamal/sdl-linux-arm64": "1.0.0-14",
-    "@kmamal/sdl-darwin-x64": "1.0.0-14",
-    "@kmamal/sdl-darwin-arm64": "1.0.0-14",
-    "@kmamal/sdl-win32-x64": "1.0.0-14",
-    "@kmamal/sdl-win32-arm64": "1.0.0-14"
+    "@kmamal/sdl-linux-x64": "1.0.0-15",
+    "@kmamal/sdl-linux-arm64": "1.0.0-15",
+    "@kmamal/sdl-darwin-x64": "1.0.0-15",
+    "@kmamal/sdl-darwin-arm64": "1.0.0-15",
+    "@kmamal/sdl-win32-x64": "1.0.0-15",
+    "@kmamal/sdl-win32-arm64": "1.0.0-15"
   }
 }
