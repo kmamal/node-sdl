@@ -126,7 +126,8 @@ A [GitHub workflow file](https://github.com/kmamal/node-sdl/tree/master/examples
 
 This example packages the application with [`@yao-pkg/pkg`](https://www.npmjs.com/package/@yao-pkg/pkg), a fork of the original [`vercel/pkg`](https://github.com/vercel/pkg).
 Because `pkg` does not yet support ES modules, we use the older CommonJS modules.
-`pkg` bundles the `@kmamal/sdl-<platform>-<arch>` package with the addon and the SDL library, and extracts it at startup, so nothing has to be shipped next to the executable.
+`@kmamal/sdl` picks its platform package at runtime, so `pkg` can't find it on its own, and the `pkg` config lists the `@kmamal/sdl-*` packages as assets.
+`pkg` extracts the addon and the SDL library at startup, so nothing has to be shipped next to the executable.
 `@kmamal/image` decodes images with `sharp`, which loads its native code from the `@img` packages, so the `pkg` config includes them as assets.
 The image is read into a buffer before `decodeImage()` decodes it, because `sharp` can't read files from inside the executable.
 

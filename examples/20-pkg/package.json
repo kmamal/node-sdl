@@ -16,7 +16,8 @@
     "scripts": "src/**/*.js",
     "assets": [
       "assets/**/*",
-      "node_modules/@img/**/*"
+      "node_modules/@img/**/*",
+      "node_modules/@kmamal/sdl-*/**/*"
     ]
   },
   "bin": "src/index.js"
